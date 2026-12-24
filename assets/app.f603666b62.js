@@ -161,6 +161,185 @@ function searchLoadingHTML(){
   return `<div class="search-hint"><span>正在载入全站检索数据，首次搜索需要几秒钟，之后会由浏览器缓存。</span></div>`;
 }
 
+/* ================= 学习进度快照：离开后再次进入可继续上次位置 ================= */
+function cloneUIValue(v){
+  try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return null; }
+}
+function snapshotUI(){
+  const ui={};
+  if(typeof bankUI!=='undefined'){
+    ui.bank={
+      subject:bankUI.subject, source:bankUI.source, region:bankUI.region, type:bankUI.type,
+      difficulty:bankUI.difficulty, status:bankUI.status, query:bankUI.query || '',
+      focusId:bankUI.focusId || null, limit:bankUI.limit,
+      drafts:cloneUIValue(bankUI.drafts) || {}
+    };
+  }
+  if(typeof knowledgeUI!=='undefined'){
+    ui.knowledge={
+      subject:knowledgeUI.subject, query:knowledgeUI.query || '',
+      openId:knowledgeUI.openId === undefined ? null : knowledgeUI.openId
+    };
+  }
+  if(typeof mapUI!=='undefined'){
+    ui.maps={subject:mapUI.subject, collapsed:cloneUIValue(mapUI.collapsed) || {}, selected:cloneUIValue(mapUI.selected) || null};
+  }
+  if(typeof hotUI!=='undefined'){
+    ui.hot={subject:hotUI.subject, active:hotUI.active || 0};
+  }
+  if(typeof cardsUI!=='undefined'){
+    ui.cards={
+      subject:cardsUI.subject, status:cardsUI.status, index:cardsUI.index || 0,
+      flipped:!!cardsUI.flipped,
+      shuffledIds:Array.isArray(cardsUI.shuffledIds) ? cardsUI.shuffledIds.slice() : null
+    };
+  }
+  if(typeof quizUI!=='undefined'){
+    const elapsed=quizUI.phase==='playing'
+      ? Math.max(Number(quizUI.elapsed)||0, Math.floor((Date.now()-(quizUI.startTime||Date.now()))/1000))
+      : (Number(quizUI.elapsed)||0);
+    ui.quiz={
+      phase:quizUI.phase, subject:quizUI.subject, count:quizUI.count,
+      questions:Array.isArray(quizUI.questions)?quizUI.questions.slice():[],
+      idx:quizUI.idx||0, selected:quizUI.selected==null?null:quizUI.selected,
+      answers:Array.isArray(quizUI.answers)?cloneUIValue(quizUI.answers):[],
+      elapsed:Math.max(0, elapsed), startTime:quizUI.startTime||0
+    };
+  }
+  if(typeof toolsUI!=='undefined'){
+    ui.tools={
+      tab:toolsUI.tab, subject:toolsUI.subject, query:toolsUI.query || '',
+      openId:toolsUI.openId || null, methodId:toolsUI.methodId || null, policyId:toolsUI.policyId || null
+    };
+  }
+  if(typeof hubUI!=='undefined'){
+    ui.hub={
+      mistakeSubject:hubUI.mistakeSubject, mistakeCause:hubUI.mistakeCause,
+      mistakeView:hubUI.mistakeView, mistakeQuery:hubUI.mistakeQuery || '',
+      mistakeLimit:hubUI.mistakeLimit || 10,
+      focusRunning:!!hubUI.focusRunning, focusEndAt:hubUI.focusEndAt||null,
+      focusMode:hubUI.focusMode, focusWork:hubUI.focusWork||25, focusBreak:hubUI.focusBreak||5,
+      focusRemaining:Number.isFinite(hubUI.focusRemaining)?hubUI.focusRemaining:25*60,
+      taskQuadrant:hubUI.taskQuadrant || 2
+    };
+  }
+  if(typeof homeUI!=='undefined'){
+    ui.home={revealDaily:!!homeUI.revealDaily};
+  }
+  return ui;
+}
+function syncUIBeforeSave(){
+  try{
+    S.ui=snapshotUI();
+    if(typeof currentView==='string' && typeof ROUTES!=='undefined' && ROUTES[currentView]) S.lastRoute=currentView;
+  }catch(e){}
+}
+function persistUI(){
+  if(typeof S==='undefined' || !S) return;
+  syncUIBeforeSave();
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
+}
+let uiPersistTimer=null;
+function persistUISoon(){
+  clearTimeout(uiPersistTimer);
+  uiPersistTimer=setTimeout(()=>{ uiPersistTimer=null; persistUI(); }, 120);
+}
+function restoreUIFromState(){
+  const ui=(typeof S!=='undefined' && S && S.ui && typeof S.ui==='object') ? S.ui : null;
+  if(!ui) return;
+  const validSubject = id => id==='all' || !!(typeof SUBJECT_MAP!=='undefined' && SUBJECT_MAP[id]);
+  if(ui.bank && typeof bankUI!=='undefined'){
+    const b=ui.bank;
+    if(validSubject(b.subject)) bankUI.subject=b.subject;
+    if(['all','真题','名校','月考','模拟'].includes(b.source)) bankUI.source=b.source;
+    if(typeof b.region==='string') bankUI.region=b.region;
+    if(['all','single','multi','fill','solve','writing'].includes(b.type)) bankUI.type=b.type;
+    if(['all','基础','中档','压轴'].includes(b.difficulty)) bankUI.difficulty=b.difficulty;
+    if(['all','todo','wrong','done','bookmarked'].includes(b.status)) bankUI.status=b.status;
+    if(typeof b.query==='string') bankUI.query=b.query;
+    if(b.focusId===null || typeof b.focusId==='string') bankUI.focusId=b.focusId;
+    if(Number.isFinite(b.limit)) bankUI.limit=Math.max(6, Math.min(60, Math.floor(b.limit)));
+    if(b.drafts && typeof b.drafts==='object' && !Array.isArray(b.drafts)) bankUI.drafts=cloneUIValue(b.drafts) || {};
+  }
+  if(ui.knowledge && typeof knowledgeUI!=='undefined'){
+    const k=ui.knowledge;
+    if(validSubject(k.subject)) knowledgeUI.subject=k.subject;
+    if(typeof k.query==='string') knowledgeUI.query=k.query;
+    if(typeof k.openId==='string' || k.openId===null) knowledgeUI.openId=k.openId;
+  }
+  if(ui.maps && typeof mapUI!=='undefined'){
+    const m=ui.maps;
+    if(validSubject(m.subject) && m.subject!=='all') mapUI.subject=m.subject;
+    if(m.collapsed && typeof m.collapsed==='object'){
+      const c={}; Object.keys(m.collapsed).forEach(k=>{ if(m.collapsed[k]) c[k]=true; }); mapUI.collapsed=c;
+    }
+    if(m.selected && typeof m.selected==='object' && ['root','branch','leaf'].includes(m.selected.type)){
+      mapUI.selected={type:m.selected.type, bi:Number.isFinite(m.selected.bi)?m.selected.bi:null, ci:Number.isFinite(m.selected.ci)?m.selected.ci:null};
+    }
+  }
+  if(ui.hot && typeof hotUI!=='undefined'){
+    const h=ui.hot;
+    if(validSubject(h.subject) && h.subject!=='all') hotUI.subject=h.subject;
+    if(Number.isFinite(h.active)) hotUI.active=Math.max(0, Math.floor(h.active));
+  }
+  if(ui.cards && typeof cardsUI!=='undefined'){
+    const c=ui.cards;
+    if(validSubject(c.subject)) cardsUI.subject=c.subject;
+    if(['all','due','new','mastered'].includes(c.status)) cardsUI.status=c.status;
+    if(Number.isFinite(c.index)) cardsUI.index=Math.max(0, Math.floor(c.index));
+    cardsUI.flipped=!!c.flipped;
+    cardsUI.shuffledIds=Array.isArray(c.shuffledIds)&&c.shuffledIds.every(x=>typeof x==='string') ? c.shuffledIds.slice() : null;
+  }
+  if(ui.quiz && typeof quizUI!=='undefined'){
+    const q=ui.quiz;
+    if(validSubject(q.subject)) quizUI.subject=q.subject;
+    if(q.count===5 || q.count===10) quizUI.count=q.count;
+    const questionsOk=Array.isArray(q.questions) && q.questions.length>0 && q.questions.length<=20 && q.questions.every(x=>typeof x==='string');
+    if(questionsOk && (q.phase==='playing' || q.phase==='result')){
+      quizUI.phase=q.phase;
+      quizUI.questions=q.questions.slice();
+      quizUI.idx=Math.max(0, Math.min(quizUI.questions.length-1, Math.floor(Number(q.idx)||0)));
+      quizUI.selected=(typeof q.selected==='number' && q.selected>=0) ? q.selected : null;
+      const ans=Array.isArray(q.answers) ? q.answers.slice() : [];
+      ans.length=Math.max(ans.length, quizUI.questions.length);
+      quizUI.answers=ans;
+      quizUI.elapsed=Math.max(0, Number(q.elapsed)||0);
+      quizUI.startTime=q.phase==='playing' ? Date.now()-quizUI.elapsed*1000 : (Number(q.startTime)||Date.now());
+    } else {
+      quizUI.phase='setup'; quizUI.questions=[]; quizUI.idx=0; quizUI.selected=null; quizUI.answers=[]; quizUI.elapsed=0;
+    }
+  }
+  if(ui.tools && typeof toolsUI!=='undefined'){
+    const t=ui.tools;
+    if(['formulas','methods','policy'].includes(t.tab)) toolsUI.tab=t.tab;
+    if(validSubject(t.subject)) toolsUI.subject=t.subject;
+    if(typeof t.query==='string') toolsUI.query=t.query;
+    if(typeof t.openId==='string' || t.openId===null) toolsUI.openId=t.openId;
+    if(typeof t.methodId==='string') toolsUI.methodId=t.methodId;
+    if(typeof t.policyId==='string') toolsUI.policyId=t.policyId;
+  }
+  if(ui.hub && typeof hubUI!=='undefined'){
+    const h=ui.hub;
+    if(typeof h.mistakeSubject==='string') hubUI.mistakeSubject=h.mistakeSubject;
+    if(typeof h.mistakeCause==='string') hubUI.mistakeCause=h.mistakeCause;
+    if(['pending','fixed','all'].includes(h.mistakeView)) hubUI.mistakeView=h.mistakeView;
+    if(typeof h.mistakeQuery==='string') hubUI.mistakeQuery=h.mistakeQuery;
+    if(Number.isFinite(h.mistakeLimit)) hubUI.mistakeLimit=Math.max(10, Math.min(100, Math.floor(h.mistakeLimit)));
+    if(h.focusMode==='work' || h.focusMode==='break') hubUI.focusMode=h.focusMode;
+    if(Number.isFinite(h.focusWork)) hubUI.focusWork=Math.max(1, Math.floor(h.focusWork));
+    if(Number.isFinite(h.focusBreak)) hubUI.focusBreak=Math.max(1, Math.floor(h.focusBreak));
+    if(Number.isFinite(h.focusRemaining)) hubUI.focusRemaining=Math.max(0, Math.floor(h.focusRemaining));
+    if(Number.isFinite(h.taskQuadrant) && [1,2,3,4].includes(h.taskQuadrant)) hubUI.taskQuadrant=h.taskQuadrant;
+    if(h.focusRunning && Number.isFinite(h.focusEndAt) && h.focusEndAt>0){
+      hubUI.focusRunning=true; hubUI.focusEndAt=h.focusEndAt;
+      hubUI.focusRemaining=Math.max(0, Math.round((h.focusEndAt-Date.now())/1000));
+    } else {
+      hubUI.focusRunning=false; hubUI.focusEndAt=null;
+    }
+  }
+  if(ui.home && typeof homeUI!=='undefined') homeUI.revealDaily=!!ui.home.revealDaily;
+}
+
 
 /* ---- app-core.js ---- */
 /* ================= 核心：工具、状态、路由、全局搜索 ================= */
@@ -829,7 +1008,7 @@ function flushPendingScroll(){
 
 /* ---------- 本地状态 ---------- */
 const STORAGE_KEY='shijie_gaokao_v1';
-function blankState(){ return {qstate:{},bookmarks:[],cards:{},activity:{},read:{},quizHistory:[],mistakeMeta:{},focusLog:{},tasks:[],quizWrongs:[]}; }
+function blankState(){ return {qstate:{},bookmarks:[],cards:{},activity:{},read:{},quizHistory:[],mistakeMeta:{},focusLog:{},tasks:[],quizWrongs:[],lastRoute:'',ui:{}}; }
 let S;
 S = (()=>{
   try{
@@ -838,7 +1017,12 @@ S = (()=>{
     return Object.assign(blankState(), JSON.parse(raw));
   }catch(e){ return blankState(); }
 })();
-function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){} }
+function saveState(){
+  try{
+    if(typeof syncUIBeforeSave==='function') syncUIBeforeSave();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+  }catch(e){}
+}
 function todayActivity(){
   const k=dateKey();
   if(!S.activity[k]) S.activity[k]={qids:[],cardIds:[],quizSessions:0,quizCorrect:0,quizTotal:0};
@@ -949,14 +1133,24 @@ async function renderView(route){
   route = ROUTES[route] ? route : 'home';
   const seq=++renderViewSeq;
   currentView=route;
+  if(route==='quiz' && typeof quizUI!=='undefined' && quizUI.phase==='playing' && (typeof quizTimer==='undefined' || !quizTimer)){
+    quizUI.startTime=Date.now()-Math.max(0,Number(quizUI.elapsed)||0)*1000;
+  }
   if(typeof knvStopSpeech==='function') knvStopSpeech();
-  if(route!=='quiz' && typeof stopQuizTimer==='function') stopQuizTimer();
+  if(route!=='quiz' && typeof stopQuizTimer==='function'){
+    if(typeof quizUI!=='undefined' && quizUI.phase==='playing' && quizUI.startTime){
+      quizUI.elapsed=Math.max(0, Math.floor((Date.now()-quizUI.startTime)/1000));
+      quizUI.startTime=0;
+    }
+    stopQuizTimer();
+  }
   if(route!=='lab' && typeof labUI!=='undefined'){
     if(typeof labStopLoop==='function') labStopLoop();
     labUI.running=false;
   }
   if(route!=='lab' && typeof closePlotFull==='function') closePlotFull();
   updateChrome();
+  if(typeof persistUI==='function') persistUI();
   const need=ROUTE_DATA[route]||[];
   if(need.length && typeof ensureData==='function' && need.some(k=>!dataReady(k))){
     viewEl.innerHTML=routeLoadingHTML(route);
@@ -995,6 +1189,7 @@ async function renderView(route){
   }
   if((route==='focus'||route==='mistakes') && typeof hubAfterRender==='function') hubAfterRender();
   if(route==='quiz' && typeof quizUI!=='undefined' && quizUI.phase==='playing') startQuizTimer();
+  if(typeof persistUI==='function') persistUI();
 }
 
 /* ---------- 全局搜索 ---------- */
@@ -1525,6 +1720,7 @@ function updateBankResults(keepId){
       }
     }
   }
+  if(typeof persistUISoon==='function') persistUISoon();
 }
 function renderBank(){
   const doneCount=BANK.filter(q=>S.qstate[q.id]).length;
@@ -1932,6 +2128,7 @@ function updateKnowledgeContent(){
   const toc=document.getElementById('knToc'); const main=document.getElementById('knMain');
   if(toc) toc.innerHTML=knTocHTML(list);
   if(main) main.innerHTML=knMainHTML(list);
+  if(typeof persistUISoon==='function') persistUISoon();
 }
 function renderKnowledge(){
   const list=knowledgeFiltered();
@@ -2263,6 +2460,7 @@ function refreshCards(){
   viewEl.innerHTML=renderCards();
   bindViewHandlers();
   updateChrome();
+  if(typeof persistUI==='function') persistUI();
 }
 function renderCards(){
   const deck=getCardDeck();
@@ -2400,6 +2598,7 @@ function toggleCardFlip(){
       ctrl.innerHTML=cardsUI.flipped?gradeRowHTML(cs):flipPromptHTML();
     }
   }
+  if(typeof persistUI==='function') persistUI();
 }
 function moveCard(dir){
   const deck=getCardDeck(); if(deck.length<=1) return;
@@ -2427,7 +2626,6 @@ function gradeCard(grade){
   S.cards[card.id]={box, due, reps:(cs.reps||0)+1, lapses:(cs.lapses||0)+(grade==='forgot'?1:0), seen:1, lastGrade:grade, lastTs:now};
   const tr=todayActivity();
   if(!tr.cardIds.includes(card.id)) tr.cardIds.push(card.id);
-  saveState();
   const oldLen=deck.length;
   const nextDeck=getCardDeck(); const newLen=nextDeck.length;
   cardsUI.flipped=false;
@@ -2677,6 +2875,7 @@ async function startQuiz(opts={}){
   quizUI.idx=0; quizUI.selected=null; quizUI.answers=[]; quizUI.phase='playing';
   quizUI.startTime=Date.now(); quizUI.elapsed=0;
   stopQuizTimer();
+  if(typeof persistUI==='function') persistUI();
   if(currentView==='quiz'){
     viewEl.innerHTML=renderQuiz(); bindViewHandlers(); updateChrome(); startQuizTimer();
     window.scrollTo({top:0,behavior:'smooth'});
@@ -2691,12 +2890,14 @@ function answerQuizOption(i){
   quizUI.selected=i;
   quizUI.answers[quizUI.idx]={qid:q.id, selected:i, correct};
   viewEl.innerHTML=renderQuiz(); bindViewHandlers();
+  if(typeof persistUI==='function') persistUI();
 }
 function nextQuiz(){
   if(quizUI.selected==null) return;
   if(quizUI.idx+1<quizUI.questions.length){
     quizUI.idx++; quizUI.selected=null;
     viewEl.innerHTML=renderQuiz(); bindViewHandlers();
+    if(typeof persistUI==='function') persistUI();
   } else {
     finishQuiz();
   }
@@ -11974,6 +12175,7 @@ function formulaTabHTML(){
 function updateToolsFormulas(){
   const list=document.getElementById('formulaList'); if(list) list.innerHTML=formulaListHTML();
   const cnt=document.querySelector('.fm-count b'); if(cnt) cnt.textContent=toolsFilteredFormulas().length;
+  if(typeof persistUISoon==='function') persistUISoon();
 }
 function methodDetailHTML(m){
   const cols=m.steps?`<div class="method-steps">${m.steps.map((s,i)=>`<div class="method-step"><span class="ms-num">${String(i+1).padStart(2,'0')}</span><div><h4>${mathHTML(s.h)}</h4><p>${mathHTML(s.p)}</p></div></div>`).join('')}</div>`:'';
@@ -12016,6 +12218,7 @@ function toolsBodyHTML(){
 function refreshToolsBody(){
   const el=document.getElementById('toolsBody'); if(!el) return;
   el.innerHTML=toolsBodyHTML();
+  if(typeof persistUISoon==='function') persistUISoon();
 }
 function renderTools(){
   const tabs=TOOL_TABS.map(([id,label])=>`<button type="button" role="tab" aria-selected="${toolsUI.tab===id?'true':'false'}" class="${toolsUI.tab===id?'on':''}" data-action="tools-tab" data-val="${id}">${label}</button>`).join('');
@@ -12122,6 +12325,7 @@ function hubFinishPhase(){
     toast('休息结束，开始下一个专注时段','play');
   }
   if(currentView==='focus'){ viewEl.innerHTML=renderFocus(); bindViewHandlers(); updateChrome(); }
+  if(typeof persistUI==='function') persistUI();
 }
 function hubToggleTimer(){
   if(hubUI.focusRunning){
@@ -12132,11 +12336,13 @@ function hubToggleTimer(){
     hubUI.focusRunning=true; hubUI.focusEndAt=Date.now()+hubUI.focusRemaining*1000;
   }
   if(currentView==='focus'){ viewEl.innerHTML=renderFocus(); bindViewHandlers(); updateChrome(); }
+  if(typeof persistUI==='function') persistUI();
 }
 function hubResetTimer(){
   hubUI.focusRunning=false; hubUI.focusEndAt=null;
   hubUI.focusRemaining=(hubUI.focusMode==='work'?hubUI.focusWork:hubUI.focusBreak)*60;
   if(currentView==='focus'){ viewEl.innerHTML=renderFocus(); bindViewHandlers(); updateChrome(); }
+  if(typeof persistUI==='function') persistUI();
 }
 function renderFocus(){
   const log=hubFocusLog(); const total=(hubUI.focusMode==='work'?hubUI.focusWork:hubUI.focusBreak)*60;
@@ -12301,6 +12507,7 @@ function updateMistakeList(){
   const stats=document.getElementById('mistakeStats'); if(stats) stats.innerHTML=renderMistakeStats(all, list);
   const box=document.getElementById('mistakeList'); if(box) box.innerHTML=hubMistakeListHTML(list);
   const count=document.getElementById('mistakeCount'); if(count) count.textContent=`当前筛选 ${list.length} 道`;
+  if(typeof persistUISoon==='function') persistUISoon();
 }
 function renderMistakes(){
   const all=hubAllMistakes(); const list=hubMistakeFiltered(all);
@@ -12339,17 +12546,17 @@ function handleHubClick(el, action){
   if(action==='focus-mode'){
     if(hubUI.focusRunning) return true;
     hubUI.focusMode=el.dataset.val; hubUI.focusRemaining=(hubUI.focusMode==='work'?hubUI.focusWork:hubUI.focusBreak)*60;
-    viewEl.innerHTML=renderFocus(); bindViewHandlers(); return true;
+    viewEl.innerHTML=renderFocus(); bindViewHandlers(); if(typeof persistUI==='function') persistUI(); return true;
   }
   if(action==='focus-work'){
     if(hubUI.focusRunning) return true;
     hubUI.focusWork=Number(el.dataset.val)||25; if(hubUI.focusMode==='work') hubUI.focusRemaining=hubUI.focusWork*60;
-    viewEl.innerHTML=renderFocus(); bindViewHandlers(); return true;
+    viewEl.innerHTML=renderFocus(); bindViewHandlers(); if(typeof persistUI==='function') persistUI(); return true;
   }
   if(action==='focus-break'){
     if(hubUI.focusRunning) return true;
     hubUI.focusBreak=Number(el.dataset.val)||5; if(hubUI.focusMode==='break') hubUI.focusRemaining=hubUI.focusBreak*60;
-    viewEl.innerHTML=renderFocus(); bindViewHandlers(); return true;
+    viewEl.innerHTML=renderFocus(); bindViewHandlers(); if(typeof persistUI==='function') persistUI(); return true;
   }
   if(action==='task-add'){
     const inp=document.getElementById('hubTaskInput'); const sel=document.getElementById('hubTaskQuadrant');
@@ -12411,7 +12618,7 @@ function hubAfterChange(t){
       const meta=hubMeta(t.dataset.qid); meta.cause=t.value; meta.ts=Date.now(); meta.fixedAt=meta.fixedAt||null; saveState(); updateMistakeList(); return true;
     }
   }
-  if(currentView==='focus' && t && t.id==='hubTaskQuadrant'){ hubUI.taskQuadrant=Number(t.value)||2; return true; }
+  if(currentView==='focus' && t && t.id==='hubTaskQuadrant'){ hubUI.taskQuadrant=Number(t.value)||2; if(typeof persistUI==='function') persistUI(); return true; }
   return false;
 }
 function hubAfterInput(t){
@@ -12458,13 +12665,16 @@ function bootMistakeMeta(qid){
 }
 function refreshHot(){
   viewEl.innerHTML=renderHot(); bindViewHandlers();
+  if(typeof persistUI==='function') persistUI();
 }
 function refreshMaps(){
   viewEl.innerHTML=renderMaps(); bindViewHandlers();
+  if(typeof persistUI==='function') persistUI();
 }
 function refreshQuizSetup(){
   stopQuizTimer();
   viewEl.innerHTML=renderQuiz(); bindViewHandlers(); updateChrome();
+  if(typeof persistUI==='function') persistUI();
 }
 function bindViewHandlers(){
   viewEl.onclick=onViewClick;
@@ -12713,6 +12923,7 @@ function onViewClick(e){
   if(action==='hot-pick'){
     const idx=Number(el.dataset.index);
     hotUI.active=idx;
+    if(typeof persistUI==='function') persistUI();
     const list=HOT.filter(h=>h.subject===hotUI.subject);
     document.querySelectorAll('.hot-row').forEach((r,i)=>r.classList.toggle('on', i===idx));
     const detail=document.getElementById('hotDetail');
@@ -12753,7 +12964,8 @@ function onViewClick(e){
   if(action==='quiz-count'){ quizUI.count=Number(el.dataset.val); refreshQuizSetup(); return; }
   if(action==='quiz-start'){ startQuiz({subject:quizUI.subject, count:quizUI.count}); return; }
   if(action==='quiz-quit'){
-    stopQuizTimer(); quizUI.phase='setup'; quizUI.selected=null;
+    stopQuizTimer(); quizUI.phase='setup'; quizUI.selected=null; quizUI.questions=[]; quizUI.idx=0; quizUI.answers=[]; quizUI.elapsed=0;
+    if(typeof persistUI==='function') persistUI();
     viewEl.innerHTML=renderQuiz(); bindViewHandlers(); updateChrome();
     toast('已退出本轮，成绩未保存','rotate');
     return;
@@ -12762,7 +12974,8 @@ function onViewClick(e){
   if(action==='quiz-next'){ nextQuiz(); return; }
   if(action==='quiz-retry'){ startQuiz({subject:quizUI.subject, count:quizUI.count}); return; }
   if(action==='quiz-setup'){
-    stopQuizTimer(); quizUI.phase='setup'; quizUI.selected=null;
+    stopQuizTimer(); quizUI.phase='setup'; quizUI.selected=null; quizUI.questions=[]; quizUI.idx=0; quizUI.answers=[]; quizUI.elapsed=0;
+    if(typeof persistUI==='function') persistUI();
     viewEl.innerHTML=renderQuiz(); bindViewHandlers(); updateChrome();
     window.scrollTo({top:0,behavior:'smooth'});
     return;
@@ -12862,14 +13075,20 @@ function onGlobalKeydown(e){
 /* ---------- 初始化 ---------- */
 function initApp(){
   if(typeof SITE_META === 'undefined' && typeof normalizeAllContentText==='function') normalizeAllContentText();
+  if(typeof restoreUIFromState==='function') restoreUIFromState();
   renderSideNav();
   if(typeof initAskAI==='function') initAskAI();
   if(typeof initExtOverlay==='function') initExtOverlay();
   if(typeof initLabWindows==='function') initLabWindows();
   if(typeof initKnvEvents==='function') initKnvEvents();
   if(typeof hubInitTimer==='function') hubInitTimer();
-  if(!location.hash || !ROUTES[location.hash.replace(/^#\/?/,'').split('?')[0]]){
-    try{ history.replaceState(null,'','#/home'); }catch(err){ location.hash='#/home'; }
+  const rawRoute=location.hash.replace(/^#\/?/,'').split('?')[0];
+  let initialRoute=ROUTES[rawRoute]?rawRoute:null;
+  if(!initialRoute){
+    const resumeRoutes=['bank','knowledge','maps','hot','cards','curve','quiz','mistakes','tools','focus'];
+    const savedRoute=(typeof S!=='undefined' && S && S.lastRoute) || '';
+    initialRoute=(!rawRoute && resumeRoutes.includes(savedRoute)) ? savedRoute : 'home';
+    try{ history.replaceState(null,'','#/'+initialRoute); }catch(err){ location.hash='#/'+initialRoute; }
   }
   const sidebar=document.getElementById('sidebar');
   const scrim=document.getElementById('scrim');
@@ -12905,6 +13124,7 @@ function initApp(){
     if(item) openSearchResult(item.dataset.srType, item.dataset.srId);
   });
   window.addEventListener('keydown',onGlobalKeydown);
+  window.addEventListener('pagehide',()=>{ if(typeof persistUI==='function') persistUI(); });
   let labResizeTimer=null;
   window.addEventListener('resize',()=>{
     if(currentView!=='lab' && currentView!=='solver') return;
@@ -12921,9 +13141,11 @@ function initApp(){
   window.addEventListener('hashchange',()=>{
     const route=parseHashRoute();
     closeSearch(); closeSidebar();
-    if(route!=='quiz' && quizUI.phase==='playing'){ stopQuizTimer(); quizUI.phase='setup'; quizUI.selected=null; }
-    if(route==='cards') cardsUI.flipped=false;
+    if(route!=='quiz' && quizUI.phase==='playing' && quizUI.startTime){
+      quizUI.elapsed=Math.max(0, Math.floor((Date.now()-quizUI.startTime)/1000));
+    }
     if(route!=='quiz') stopQuizTimer();
+    if(typeof persistUI==='function') persistUI();
     window.scrollTo({top:0,behavior:'auto'});
     renderView(route);
   });
