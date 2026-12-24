@@ -1620,21 +1620,28 @@ body.plot-full-open{overflow:hidden}
   .knv-player:fullscreen .knv-bar{padding:8px 12px}
 }
 
-/* ================= 在线名师视频 · 抖音站内嵌入 ================= */
+/* ================= 在线名师视频 · 哔哩哔哩站内嵌入 ================= */
 .knv-online{margin:14px 0 20px;border:1px solid var(--line);border-radius:18px;background:#FBF8F0;overflow:hidden;box-shadow:var(--shadow-sm)}
 .knv-online-frame{position:relative;width:100%;aspect-ratio:16/9;background:#0d1714;overflow:hidden}
 .knv-online-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0d1714}
 .knv-online-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-top:1px solid var(--line)}
-.knv-online-info{min-width:0}
+.knv-online-actions{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.knv-part-pick{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.knv-part-pick select{max-width:250px;height:30px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px;padding:0 7px}
+a.knv-btn{display:inline-flex;align-items:center;text-decoration:none;line-height:1}
+.knv-online-info{min-width:0;flex:1 1 260px}
 .knv-online-info b{display:block;font-size:13.5px;color:var(--ink);line-height:1.45}
 .knv-online-info span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.knv-online-info .knv-dur{display:inline;margin:0;font-size:inherit;color:inherit}
 .knv-online-tip{display:flex;align-items:flex-start;gap:6px;padding:9px 16px 11px;font-size:11.8px;line-height:1.65;color:var(--muted);background:#fff}
 .knv-online-tip svg{flex:none;margin-top:2px}
 .knv-online:fullscreen{width:100vw;height:100vh;margin:0;border:0;border-radius:0;background:#0b1713;display:flex;flex-direction:column;overflow:hidden}
 .knv-online:fullscreen .knv-head{flex:none;background:#fff}
 .knv-online:fullscreen .knv-online-frame{flex:1;min-height:0;aspect-ratio:auto}
-.knv-online:fullscreen .knv-online-bar,.knv-online:fullscreen .knv-online-tip{flex:none;background:#fff}
-@media (max-width:700px){.knv-online-bar{padding:9px 12px}.knv-online-tip{padding:8px 12px 10px}}
+.knv-online:fullscreen .knv-online-bar{flex:none;background:#fff;padding-top:8px;padding-bottom:8px}
+.knv-online:fullscreen .knv-online-tip{display:none}
+.knv-online:fullscreen .knv-head{padding-top:9px;padding-bottom:9px}
+@media (max-width:700px){.knv-online-bar{padding:9px 12px}.knv-online-tip{padding:8px 12px 10px}.knv-online-info{max-width:100%;flex-basis:100%}.knv-online-actions{width:100%;margin-left:0}.knv-online-actions .knv-btn{flex:1;justify-content:center}.knv-part-pick{width:100%}.knv-part-pick select{flex:1;max-width:none;min-width:0}}
 
 /* ================= 知识点扩展讲解 / 卡片详细解释 ================= */
 .kn-explain,.kn-example,.kn-memory{margin-top:12px}
