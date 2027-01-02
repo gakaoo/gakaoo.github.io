@@ -7,8 +7,8 @@
 <meta name="description" content="GaKaOO · 高考全科复习站：覆盖语文、数学、英语、物理、化学、生物、地理七科，站内收录高考真题、名校题、模拟题与各省名校月考、知识点整理与讲解视频、思维导图、高频考点、复习卡片、艾宾浩斯记忆曲线、概念型知识问答、互动实验室、AI 解题工坊（免费模型、公式运算符强化识别与图片识题）与学习锦囊。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%231D1D1F'/%3E%3Ctext x='29' y='45' font-size='38' text-anchor='middle' fill='%23FFFFFF' font-family='-apple-system,Helvetica,Arial,sans-serif' font-weight='700'%3EG%3C/text%3E%3Ccircle cx='48' cy='17' r='5' fill='%232997FF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/style.87b942c2dc.css">
-<link rel="preload" as="script" href="assets/app.ece6ab92ff.js">
+<link rel="stylesheet" href="assets/style.9916ea97ec.css">
+<link rel="preload" as="script" href="assets/app.2cec37cba1.js">
 </head>
 <body>
 <div class="app">
@@ -73,11 +73,48 @@
     </div>
     <div class="ext-tabs" id="extTabs"></div>
     <div class="ext-note" id="extNote"></div>
-    <div class="ext-frame-wrap"><iframe id="extFrame" title="外部工具" loading="eager" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen src="about:blank"></iframe></div>
+    <div class="ext-frame-wrap"><iframe id="extFrame" title="外部工具" loading="eager" referrerpolicy="no-referrer" allow="fullscreen" src="about:blank"></iframe></div>
     <div class="ext-foot"><span>外部工具由第三方提供，加载速度取决于网络；点右上角“全屏放大”可进入浏览器全屏（Esc 退出），关闭小窗不影响站内学习记录。</span><a id="extOpenNew" href="https://www.geogebra.org/graphing" target="_blank" rel="noopener">在新标签页打开</a></div>
   </div>
 </div>
 <div class="toast-root" id="toastRoot" aria-live="polite"></div>
-<script src="assets/app.ece6ab92ff.js" defer></script>
+<script>
+(function(){
+  var SRC = "assets/app.2cec37cba1.js";
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function showFail(msg){
+    var v = document.getElementById('view');
+    if(!v) return;
+    v.innerHTML = '<div class="boot-fallback card"><b>页面资源加载失败</b><p>' + esc(msg) + '</p><button type="button" class="btn btn-primary btn-sm" id="bootRetryBtn">重新加载</button></div>';
+    var b = document.getElementById('bootRetryBtn');
+    if(b) b.addEventListener('click', function(){ location.reload(); });
+  }
+  var tries = 0;
+  function loadApp(){
+    tries++;
+    var s = document.createElement('script');
+    s.src = tries === 1 ? SRC : (SRC + '?retry=' + tries);
+    s.async = false;
+    s.onerror = function(){
+      if(tries < 3){ setTimeout(loadApp, 600 * tries); }
+      else { showFail('核心脚本多次加载失败，通常是网络波动造成的。请点击重新加载；若仍失败，请检查网络后稍后再试。'); }
+    };
+    document.head.appendChild(s);
+  }
+  loadApp();
+  setTimeout(function(){
+    if(window.__GAK_BOOTED__) return;
+    var sp = document.querySelector('#view .boot-splash');
+    if(!sp) return;
+    if(!document.getElementById('bootSlowTip')){
+      var tip = document.createElement('button');
+      tip.type = 'button'; tip.id = 'bootSlowTip'; tip.className = 'boot-slow-tip';
+      tip.textContent = '加载较慢？点此重新加载';
+      tip.addEventListener('click', function(){ location.reload(); });
+      sp.appendChild(tip);
+    }
+  }, 9000);
+})();
+</script>
 </body>
 </html>

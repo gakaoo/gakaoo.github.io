@@ -3795,3 +3795,30 @@ body{background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.65;let
 .data-loading b{font-size:15px;color:var(--ink)}
 .data-loading span{font-size:12.5px;color:var(--muted);line-height:1.6}
 .data-error-mark{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--bad-soft);color:var(--bad);font-weight:700;font-size:14px;flex:none}
+
+/* ---------- 2027-01 体验升级补丁：启动兜底 / 搜索结果容错 / 今日一题选项 / 导图缩放 / 浮层避让 ---------- */
+.boot-fallback{max-width:520px;margin:56px auto;padding:30px 26px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.boot-fallback p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.75}
+.boot-slow-tip{margin-top:2px;border:1px solid var(--line);background:#fff;color:var(--accent);border-radius:999px;padding:6px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.boot-slow-tip:hover{background:#EEF5FF}
+.search-hint{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 2px 4px;padding:10px 12px;border-radius:10px;background:#FFF8EC;border:1px solid #F2E2C4;color:#7A5A1E;font-size:12.5px;line-height:1.6}
+.search-hint .link-btn{border:none;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}
+.nf-card{margin:40px auto;max-width:520px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 26px}
+.nf-card h4{margin:0;font-size:18px}
+.nf-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.7}
+.nf-card .empty-actions{margin-top:6px}
+.daily-opts{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:6px}
+.daily-opts li{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line-2);border-radius:9px;font-size:13.5px;line-height:1.55;color:var(--ink)}
+.daily-opts li b{flex:none;width:18px;height:18px;border-radius:50%;background:var(--line-2);display:inline-flex;align-items:center;justify-content:center;font-size:11px;margin-top:1px}
+.daily-opts li.on{border-color:var(--ok);background:var(--ok-soft)}
+.daily-opts li.on b{background:var(--ok);color:#fff}
+.map-zoom{display:inline-flex;align-items:center;gap:4px;margin-right:4px}
+.map-zoom b{font-family:'DM Mono',monospace;font-size:11.5px;color:var(--muted);min-width:38px;text-align:center}
+.map-zoom .btn{padding:5px 9px;min-width:30px;justify-content:center}
+.map-scroll{-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.map-scroll::-webkit-scrollbar{height:8px}
+.map-scroll::-webkit-scrollbar-thumb{background:#C7C7CC;border-radius:8px}
+.ai-retry-btn{margin-left:6px;vertical-align:middle}
+.view{padding-bottom:92px}
+@media (max-width:980px){ .toast-root{bottom:132px} }
+@media (max-width:700px){ .view{padding-bottom:100px} .toast-root{bottom:136px;right:16px} .map-actions{gap:6px;flex-wrap:wrap} .map-zoom{margin-right:0} }
